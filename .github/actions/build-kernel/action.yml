@@ -1351,8 +1351,15 @@ runs:
         patch -p1 --forward -F3 < "$BOUTEILLE_KERNEL_PATCHES_FOLDER/common/ktime_get_warn_once.patch"
         grep -q "WARN_ON_ONCE(timekeeping_suspended)" kernel/time/timekeeping.c
         
-        if [ "$OP_HMBIRD" = true ]; then
-          echo "Patching hmbird!"
+                if [ "$OP_HMBIRD" = true ]; then
+          if [ "$KERNEL_VER" = "6.12" ]; then
+            echo "Patching hmbird for 6.12!"
+            curl -fsSL --retry 3 --retry-delay 5 \
+              "https://raw.githubusercontent.com/collegeming/ReSukiSU_GKI_KernelSU_SUSFS/main/hmbird_patch.c" \
+              -o drivers/hmbird_patch.c
+            grep -q "hmbird_patch.o" drivers/Makefile || echo "obj-y += hmbird_patch.o" >> drivers/Makefile
+          else
+            echo "Patching hmbird!"
           HMBIRD_MODEL=$(echo "$OP_MODEL" | sed 's/-[0-9]\+\.[0-9]\+\.[0-9]\+$//')
           case "$OP_MODEL" in
             OP-ACE-5-ULTRA-6.6.50|OP-ACE-5-PRO-6.6.30|OP13-6.6.30|OP13-CPH-6.6.56|OP13T-6.6.89|OP13-6.6.89|OP-ACE-5-PRO-6.6.89)
@@ -1377,6 +1384,7 @@ runs:
           chmod +x ./drivers/of/overwriter/overwrite_configs/convert_configs.sh
           dos2unix "$KERNEL_PATCHES_FOLDER/oneplus/hmbird/hmbird_config.patch"
           patch -p1 -F 3 < "$KERNEL_PATCHES_FOLDER/oneplus/hmbird/hmbird_config.patch"
+        fi
         else
           echo "Hmbird not enabled, skipping fengchi patch"
         fi
